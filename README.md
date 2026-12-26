@@ -1,4 +1,4 @@
-# Zelvy Achar Store — PWA v2
+# Zelvy Achar Store — PWA v3
 
 A mobile-first storefront and single-admin store management app built with React, Vite, TypeScript and Supabase. Customers shop as guests. Checkout supports Cash on Delivery and manual UPI transfer (paid outside the website, then manually verified by the administrator).
 
@@ -20,6 +20,10 @@ A mobile-first storefront and single-admin store management app built with React
 - Inventory quantities editable per product variant.
 - Search/filter orders, update fulfilment status, review UPI references, mark paid or reject with a note.
 - Store settings: UPI ID/name/QR, enable UPI/COD, flat shipping charge, free-shipping threshold and WhatsApp support number.
+- V3 Design Studio: editable announcement bar, three hero carousel slides, banner image uploads, owner name, homepage story copy/image, catalogue heading/subtitle, tagline and primary/accent colours.
+- Owner (Sumita Banerjee) is prominently displayed in every hero slide and in the footer.
+- Admin-managed product sold-count labels; category filter sold totals are calculated from these product labels.
+- Reports tab: verified revenue, delivered order/unit counts, category-wise units sold, top products, monthly collections and operations snapshot. Reports are computed from recorded orders; sold units count delivered orders with payment marked paid/collected.
 - UPI orders cannot be packed/dispatched until an administrator marks the payment paid.
 - COD orders are marked collected when the administrator marks them delivered.
 
@@ -52,17 +56,29 @@ Payment states:
 1. Create the Supabase project.
 2. In SQL Editor, run `supabase/migrations/202612190001_init_zelvy.sql`.
 3. In a **separate** SQL Editor query, run `supabase/migrations/202612260001_zelvy_payment_workflow_v2.sql`.
-4. Create your administrator in Authentication → Users → Add user.
-5. Replace the email in `supabase/setup-admin.sql` with the exact administrator email; run that SQL. It sets `raw_app_meta_data.role = admin`. Do not put admin role in user-editable metadata.
-6. Copy the Project URL and **publishable** key (not a secret/service-role key).
-7. Copy `.env.example` to `.env.local` and fill `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`.
-8. In Authentication → URL Configuration set the production Site URL and add `http://localhost:5173/**` and your production URL with `/**` to Redirect URLs.
-9. In Data API settings ensure the `public` schema is listed under Exposed schemas. Current Supabase projects no longer automatically expose new public tables: this project migration includes explicit GRANT statements for the required tables and RPC functions, with RLS policies layered on top.
+4. In a **separate** SQL Editor query, run `supabase/migrations/202612260002_zelvy_storefront_analytics_v3.sql`.
+5. Create your administrator in Authentication → Users → Add user.
+6. Replace the email in `supabase/setup-admin.sql` with the exact administrator email; run that SQL. It sets `raw_app_meta_data.role = admin`. Do not put admin role in user-editable metadata.
+7. Copy the Project URL and **publishable** key (not a secret/service-role key).
+8. Copy `.env.example` to `.env.local` and fill `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`.
+9. In Authentication → URL Configuration set the production Site URL and add `http://localhost:5173/**` and your production URL with `/**` to Redirect URLs.
+10. In Data API settings ensure the `public` schema is listed under Exposed schemas. Current Supabase projects no longer automatically expose new public tables: this project migration includes explicit GRANT statements for the required tables and RPC functions, with RLS policies layered on top.
+
+### Existing project already running Zelvy v2
+Do **not** rerun V1 or V2. Run only `202612260002_zelvy_storefront_analytics_v3.sql` in Supabase SQL Editor. This adds the editable design fields and product sold-count value.
 
 ### Existing project already running Zelvy v1
-Do **not** rerun the initial migration. Run only `202612260001_zelvy_payment_workflow_v2.sql` in Supabase SQL Editor. This extends the existing database.
+Run V2 first (`202612260001_zelvy_payment_workflow_v2.sql`), then run V3 (`202612260002_zelvy_storefront_analytics_v3.sql`). Do not rerun V1.
 
-## 3. Configure the payment settings
+## 3. Update an existing Cloudflare deployment
+1. Back up your GitHub repository or create a branch before replacing files.
+2. Copy the updated V3 source files into the repository root, preserving `.gitignore` and `.env.example`. Do not upload `.env.local`.
+3. Commit and push to the production branch in GitHub Desktop.
+4. Cloudflare Pages will build automatically. Confirm the V3 build succeeds.
+5. Run the V3 SQL migration in Supabase before or alongside the website code update; V3 code queries the new `products.display_sold_count` and `store_settings` design columns.
+6. After deployment, sign in as admin, open **Design studio**, set the WhatsApp number under **Store settings**, update banner photos/text and save.
+
+## 4. Configure the payment settings
 1. Sign in to the app using the admin account.
 2. Open Admin → Store settings.
 3. Enter the business UPI ID and the UPI account display name.
@@ -72,20 +88,20 @@ Do **not** rerun the initial migration. Run only `202612260001_zelvy_payment_wor
 7. Enter shipping charges and optional free-shipping threshold, then save.
 8. Place a small test order and verify the complete payment review process before launch.
 
-## 4. Run locally
+## 5. Run locally
 ```bash
 npm install
 npm run dev
 ```
 Open `http://localhost:5173`.
 
-## 5. Verify production build
+## 6. Verify production build
 ```bash
 npm run build
 npm run preview
 ```
 
-## 6. Deploy to Cloudflare Pages
+## 7. Deploy to Cloudflare Pages
 - Push this folder to a GitHub repository.
 - Create a Cloudflare Pages project connected to that repository.
 - Framework preset: **Vite**.
@@ -94,7 +110,7 @@ npm run preview
 - Add build environment variables `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`.
 - After deployment, add the production website URL to Supabase Auth URL Configuration.
 
-## 7. Important launch limitations
+## 8. Important launch limitations
 - UPI is paid outside the website. There is no Razorpay/Cashfree/PayU/UPI payment gateway and no automatic bank confirmation/webhook.
 - Admin verification is manual. The administrator must inspect their actual UPI/bank account and then mark the payment paid.
 - A submitted UTR can be false or mistyped. Never trust the customer's button alone.

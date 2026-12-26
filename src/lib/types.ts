@@ -16,6 +16,7 @@ export type Product = {
   category: string;
   image_urls: string[];
   is_active: boolean;
+  display_sold_count?: number;
   variants: Variant[];
 };
 
